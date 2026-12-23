@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+.DS_Store
+# Signing keys never belong in the repository.
+*.keystore
+*.jks
+# Recordings and screenshots of the game are other people's material. Keep them local.
+/captures/
+*.mp4
+*.mkv

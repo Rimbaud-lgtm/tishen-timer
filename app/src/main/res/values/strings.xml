@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">替身计时 2</string>
+    <string name="intro">自动看双方的豆，少一颗就倒数。不联网，不读游戏内存，也不替你操作。</string>
+    <string name="step_overlay">1. 允许显示悬浮窗</string>
+    <string name="overlay_granted">悬浮窗权限已开启</string>
+    <string name="start">2. 开始计时</string>
+    <string name="stop">停止计时</string>
+    <string name="start_hint">系统会问要共享什么，选“整个屏幕”，然后回到游戏。</string>
+    <string name="need_overlay">先开启悬浮窗权限，才能在游戏里看到倒计时。</string>
+    <string name="share_refused">你没有同意共享屏幕，所以没有开始。</string>
+    <string name="show_title">显示谁的倒计时</string>
+    <string name="show_both">双方</string>
+    <string name="show_left">只看左边</string>
+    <string name="show_right">只看右边</string>
+    <string name="cooldown">替身冷却：%1$d 秒</string>
+    <string name="cooldown_less">减 1 秒</string>
+    <string name="cooldown_more">加 1 秒</string>
+    <string name="lock">锁定悬浮窗（点击会穿过它，不挡操作）</string>
+    <string name="lock_hint">没锁定时可以拖动；点一下手动开始倒数，长按清除。</string>
+    <string name="reset_position">悬浮窗放回默认位置</string>
+    <string name="report">刚才没计时？保存诊断图</string>
+    <string name="report_hint">把最近 12 秒的豆条小图和识别结果存成一张图片，放进相册的“替身计时”。图里没有昵称和对局画面。</string>
+    <string name="report_saved">诊断图已存到相册的“替身计时”</string>
+    <string name="report_failed">诊断图没有存成：%1$s</string>
+    <string name="report_empty">还没有可存的画面，先在游戏里运行一会儿</string>
+    <string name="status_stopped">未运行</string>
+    <string name="status_waiting">运行中，等你切到横屏的游戏画面</string>
+    <string name="status_running">运行中，每秒识别 %1$.0f 次</string>
+    <string name="status_side">%1$s：%2$s</string>
+    <string name="side_left">左边</string>
+    <string name="side_right">右边</string>
+    <string name="side_searching">还没找到豆条</string>
+    <string name="side_unknown">找到豆条，正在数豆</string>
+    <string name="side_beans">%1$d 豆，%2$s</string>
+    <string name="channel_name">替身计时</string>
+    <string name="notification_title">替身计时运行中</string>
+    <string name="notification_text">只在手机里读取画面，不上传</string>
+    <string name="action_stop">停止</string>
+    <string name="action_report">刚才漏计了</string>
+    <string name="action_lock">锁定/解锁</string>
+    <string name="capture_ended">屏幕共享已结束</string>
+    <string name="capture_failed">屏幕共享没有启动：%1$s</string>
+</resources>
