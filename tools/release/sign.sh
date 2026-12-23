@@ -43,9 +43,10 @@ case "${1:-}" in
     IN="$2"
     OUT="$3"
     TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -v -- - | sort -V | tail -1)"
-    "${TOOLS}zipalign" -c 4 "$IN"
+    "${TOOLS}zipalign" -f 4 "$IN" "$WORK/aligned.apk" # 要在签名之前对齐
     # 不写 --ks-key-alias：里面只有一把私钥，apksigner 会直接用它。
-    "${TOOLS}apksigner" sign --ks "$STORE" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD --v4-signing-enabled false --out "$OUT" "$IN"
+    "${TOOLS}apksigner" sign --ks "$STORE" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD --v4-signing-enabled false --out "$OUT" "$WORK/aligned.apk"
+    "${TOOLS}zipalign" -c 4 "$OUT" || fail "安装包没有对齐。"
     # 证书指纹是公开信息，每个安装包里都有。
     "${TOOLS}apksigner" verify --verbose --print-certs "$OUT" | grep -E 'Verified using|DN:|certificate SHA-256'
     ;;
