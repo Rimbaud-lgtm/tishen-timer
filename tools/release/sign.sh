@@ -42,7 +42,8 @@ case "${1:-}" in
   sign)
     IN="$2"
     OUT="$3"
-    TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -v -- - | sort -V | tail -1)"
+    VERSION="$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)" || fail "没有找到 Android build-tools。"
+    TOOLS="$ANDROID_HOME/build-tools/$VERSION/"
     "${TOOLS}zipalign" -f 4 "$IN" "$WORK/aligned.apk" # 要在签名之前对齐
     # 不写 --ks-key-alias：里面只有一把私钥，apksigner 会直接用它。
     "${TOOLS}apksigner" sign --ks "$STORE" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD --v4-signing-enabled false --out "$OUT" "$WORK/aligned.apk"
