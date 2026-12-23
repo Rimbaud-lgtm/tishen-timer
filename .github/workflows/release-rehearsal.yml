@@ -54,7 +54,8 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\make-signing-key.ps1 -Folder "$env:RUNNER_TEMP\key" -OnlyCreate
           if ($LASTEXITCODE) { exit 1 }
           $first = (Get-FileHash "$env:RUNNER_TEMP\key\tishen-timer.p12").Hash
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\make-signing-key.ps1 -Folder "$env:RUNNER_TEMP\key" -OnlyCreate
+          # 第二次带上填写 GitHub 的那几步，两个空行代替按回车。
+          "`n`n" | powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\make-signing-key.ps1 -Folder "$env:RUNNER_TEMP\key"
           if ($LASTEXITCODE) { exit 1 }
           if ((Get-FileHash "$env:RUNNER_TEMP\key\tishen-timer.p12").Hash -ne $first) { throw 'A second run replaced the key' }
           if ((Get-ChildItem Cert:\CurrentUser\My).Count -ne $before) { throw 'A copy stayed in the certificate store' }
