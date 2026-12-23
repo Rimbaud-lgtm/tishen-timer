@@ -13,6 +13,7 @@ import app.local.narutosubstitutiontimer.domain.overlay.OverlayEdgeInsets
 import app.local.narutosubstitutiontimer.domain.overlay.OverlayViewport
 import kotlin.math.max
 
+/** Keep one of these for as long as the overlay lives: Android 11 allows an app only a few unused window contexts. */
 class OverlayBoundsProvider(serviceContext: Context) {
     private companion object {
         const val MAX_EDGE_SNAP_PX = 256
@@ -34,17 +35,9 @@ class OverlayBoundsProvider(serviceContext: Context) {
         windowContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
     fun currentViewport(): OverlayViewport {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            return OverlayViewport(
-                width = bounds.width().coerceAtLeast(0),
-                height = bounds.height().coerceAtLeast(0)
-            )
-        }
-
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
-        windowManager.defaultDisplay.getRealMetrics(metrics)
+        display.getRealMetrics(metrics)
         return OverlayViewport(
             width = metrics.widthPixels.coerceAtLeast(0),
             height = metrics.heightPixels.coerceAtLeast(0)

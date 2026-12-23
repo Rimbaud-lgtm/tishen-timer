@@ -20,14 +20,14 @@ import kotlin.math.hypot
 
 /** Shows one small window per side over the game. Main thread only. */
 class CountdownOverlay(
-    private val service: Context,
+    service: Context,
     private val settings: Settings,
     private val onTap: (Side) -> Unit,
     private val onLongPress: (Side) -> Unit
 ) {
     private class Pane(val view: CountdownView, val params: WindowManager.LayoutParams)
 
-    private var bounds = OverlayBoundsProvider(service)
+    private val bounds = OverlayBoundsProvider(service)
     private var viewport = OverlayViewport(1, 1)
     private val panes = mutableMapOf<Side, Pane>()
 
@@ -39,13 +39,12 @@ class CountdownOverlay(
 
     /** Display changes are reported often, so rebuild only when the size or a setting really changed. */
     fun refreshIfNeeded() {
-        if (stale || OverlayBoundsProvider(service).currentViewport() != viewport) refresh()
+        if (stale || bounds.currentViewport() != viewport) refresh()
     }
 
     fun refresh() {
         hide()
         stale = false
-        bounds = OverlayBoundsProvider(service)
         viewport = bounds.currentViewport()
         // The game is landscape. In portrait the player is in a menu or in this app.
         if (viewport.width <= viewport.height) return
