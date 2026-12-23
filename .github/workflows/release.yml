@@ -1,0 +1,71 @@
+name: Release
+
+# 只能手动开始：Actions → Release → Run workflow。做好的是草稿，要在 Releases 页面点 Publish 才会公开。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check branch, version and notes
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error title=不能发布::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "请选 main 分支再运行。"
+          version="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)"
+          [ -n "$version" ] || fail "读不到 app/build.gradle.kts 里的 versionName。"
+          [ -s "release-notes/$version.md" ] || fail "缺少发布说明 release-notes/$version.md。"
+          if curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v$version" 2> /dev/null; then
+            fail "v$version 已经发布过了，请先改 versionName 和 versionCode。"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: ready
+    uses: ./.github/workflows/signed-apk.yml
+    secrets:
+      ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+      ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+
+  draft:
+    needs: [ready, apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.apk.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-apk
+      - name: Make the draft
+        run: |
+          [ "$VERSION" = "${{ needs.ready.outputs.version }}" ]
+          tag="v$VERSION"
+          options=(--title "替身计时 2 $VERSION" --notes-file "release-notes/$VERSION.md" --target "$GITHUB_SHA")
+          case "$VERSION" in *-*) options+=(--prerelease) ;; esac
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # 重跑时更新原来的草稿，不另建一份。
+            gh release edit "$tag" --draft "${options[@]}"
+            gh release upload "$tag" "tishen-timer-$VERSION.apk" --clobber
+          else
+            gh release create "$tag" "tishen-timer-$VERSION.apk" --draft "${options[@]}"
+          fi
+          echo "草稿做好了，请到 https://github.com/$GH_REPO/releases 检查后发布。" >> "$GITHUB_STEP_SUMMARY"

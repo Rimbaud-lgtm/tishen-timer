@@ -1,0 +1,70 @@
+name: Release rehearsal
+
+# 用当场生成、用完就扔的密钥，把发布流程从头走一遍，但不建 Release。它碰不到正式密钥。
+on:
+  push:
+    branches: ["main"]
+    paths: ["tools/release/**", ".github/workflows/signed-apk.yml", ".github/workflows/release-rehearsal.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  no-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Without a usable key it must stop
+        run: |
+          stops() { # 说明、应该出现的提示
+            if out="$(tools/release/sign.sh check 2>&1)"; then echo "$1：没有停下"; exit 1; fi
+            grep -qF "$2" <<< "$out" || { echo "$1：提示不对"; exit 1; }
+            echo "$1：停下了"
+          }
+          stops "没有密钥" "缺少 ANDROID_SIGNING_KEY"
+          export ANDROID_SIGNING_KEY=AAAA
+          stops "没有密码" "缺少 ANDROID_SIGNING_PASSWORD"
+          export ANDROID_SIGNING_PASSWORD=android
+          stops "密钥不完整" "打不开密钥"
+          keytool -genkeypair -keystore debug.p12 -storetype PKCS12 -storepass android -alias androiddebugkey \
+            -keyalg RSA -dname "CN=Android Debug,O=Android,C=US" 2> /dev/null
+          ANDROID_SIGNING_KEY="$(base64 -w0 debug.p12)"
+          stops "调试密钥" "这是安卓调试密钥"
+
+  # 和用户自己生成密钥时一样，用 Windows 自带的 PowerShell。
+  throwaway-key:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      password: ${{ steps.key.outputs.password }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a throwaway key
+        id: key
+        shell: powershell
+        run: |
+          $before = (Get-ChildItem Cert:\CurrentUser\My).Count
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\make-signing-key.ps1 -Folder "$env:RUNNER_TEMP\key" -OnlyCreate
+          if ($LASTEXITCODE) { exit 1 }
+          $first = (Get-FileHash "$env:RUNNER_TEMP\key\tishen-timer.p12").Hash
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\make-signing-key.ps1 -Folder "$env:RUNNER_TEMP\key" -OnlyCreate
+          if ($LASTEXITCODE) { exit 1 }
+          if ((Get-FileHash "$env:RUNNER_TEMP\key\tishen-timer.p12").Hash -ne $first) { throw 'A second run replaced the key' }
+          if ((Get-ChildItem Cert:\CurrentUser\My).Count -ne $before) { throw 'A copy stayed in the certificate store' }
+          $key = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\key\tishen-timer.p12"))
+          $password = [IO.File]::ReadAllText("$env:RUNNER_TEMP\key\password.txt")
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "key=$key`npassword=$password`n")
+
+  apk:
+    needs: [no-key, throwaway-key]
+    uses: ./.github/workflows/signed-apk.yml
+    secrets:
+      ANDROID_SIGNING_KEY: ${{ needs.throwaway-key.outputs.key }}
+      ANDROID_SIGNING_PASSWORD: ${{ needs.throwaway-key.outputs.password }}
