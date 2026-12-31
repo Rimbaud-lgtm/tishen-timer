@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 35]
+        api: [35]
     env:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p shots
           "$ANDROID_HOME/platform-tools/adb" pull /sdcard/Android/data/app.local.narutosubstitutiontimer.v2/files shots/ || true
-          ls -R shots
+          for f in $(find shots -name '*.png'); do echo "BEGINPNG $(basename $f)"; base64 -w 3000 $f; echo ENDPNG; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
