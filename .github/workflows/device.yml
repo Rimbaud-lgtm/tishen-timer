@@ -2,8 +2,7 @@ name: Emulator test
 
 on:
   push:
-    branches: ["main"]
-    paths: ["app/**", ".github/workflows/device.yml"]
+    branches: ["tmp-screenshots"]
   workflow_dispatch:
 
 permissions:
@@ -63,3 +62,15 @@ jobs:
           adb logcat -d -s WholeAppTest TimerService CountdownOverlay AndroidRuntime | tail -80
           for tag in WholeAppShot WholeAppReport; do echo "picture $tag"; adb logcat -d -s -v raw $tag; done
           grep -q '^OK (' result.txt
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p shots
+          "$ANDROID_HOME/platform-tools/adb" pull /sdcard/Android/data/app.local.narutosubstitutiontimer.v2/files shots/ || true
+          ls -R shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.api }}
+          path: shots
+          retention-days: 1

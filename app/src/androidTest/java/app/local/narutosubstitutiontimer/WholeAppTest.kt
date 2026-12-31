@@ -61,6 +61,7 @@ class WholeAppTest {
         val start = device.wait(Until.findObject(By.text(context.getString(R.string.start))), 60_000)
         if (start == null) logScreen()
         assertNotNull("start button", start)
+        shot("home")
         start.click()
         // The consent dialog belongs to the system, and its button has a different text on each version.
         val agree = device.wait(Until.findObject(By.res("android:id/button1")), 15_000)
@@ -70,11 +71,14 @@ class WholeAppTest {
         agree.click()
         await("service runs") { TimerService.status.running }
 
+        SystemClock.sleep(2_500)
+        shot("running")
         showMatch()
         log("match on screen")
         await("both sides read", 60_000) { beans(Side.LEFT) == 3 && beans(Side.RIGHT) == 3 }
         log("status ${TimerService.status}")
         SystemClock.sleep(1_500)
+        shot("ready")
         assertNull(readyAt(Side.LEFT))
         assertNull(readyAt(Side.RIGHT))
         assertTrue("frames per second ${TimerService.status.framesPerSecond}", TimerService.status.framesPerSecond > 2)
@@ -96,6 +100,8 @@ class WholeAppTest {
 
         hud.beans[0] = 2
         await("countdown on the left") { readyAt(Side.LEFT) != null }
+        SystemClock.sleep(700)
+        shot("countdown")
         overlayIsOnScreen()
 
         // An ultimate must not count.
@@ -210,6 +216,11 @@ class WholeAppTest {
         val small = Bitmap.createScaledBitmap(picture, width, width * picture.height / picture.width, true)
         val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 60, it) }.toByteArray()
         Base64.encodeToString(bytes, Base64.NO_WRAP).chunked(3000).forEach { Log.i(tag, it) }
+    }
+
+    private fun shot(name: String) {
+        val file = java.io.File(context.getExternalFilesDir(null), "$name.png")
+        file.outputStream().use { test.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun log(text: String) = Log.i("WholeAppTest", text)
